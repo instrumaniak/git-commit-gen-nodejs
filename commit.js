@@ -1,44 +1,66 @@
 #!/usr/bin/env node
 
 const { execSync } = require('child_process');
-const { LLM_MODEL_NAME, LLM_HOST, LLM_PORT } = require('./config');
+const { LLM_MODEL_NAME, LLM_HOST, LLM_PORT, MAX_DIFF_LENGTH } = require('./config');
 
 function getStagedDiff() {
   try {
+    // First check if we're in a git repo
+    execSync('git rev-parse --git-dir', { encoding: 'utf8' });
     const diff = execSync('git diff --staged', { encoding: 'utf8' });
     return diff;
   } catch (error) {
+    if (error.message.includes('not a git repository') || error.status === 128) {
+      throw new Error('not-a-git-repo');
+    }
     return '';
   }
 }
 
 async function fetchLLM(prompt) {
-  const response = await fetch(`http://${LLM_HOST}:${LLM_PORT}/api/chat`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model: LLM_MODEL_NAME,
-      messages: [
-        {
-          role: 'user',
-          content: prompt
-        }
-      ],
-      stream: false
-    })
-  });
+  try {
+    const response = await fetch(`http://${LLM_HOST}:${LLM_PORT}/api/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: LLM_MODEL_NAME,
+        messages: [
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        stream: false
+      })
+    });
 
-  if (!response.ok) {
-    throw new Error(`HTTP error: ${response.status}`);
+    if (!response.ok) {
+      throw new Error(`HTTP error: ${response.status}`);
+    }
+
+    return response.json();
+  } catch (error) {
+    if (error.cause?.code === 'ECONNREFUSED' || error.message.includes('fetch failed')) {
+      throw new Error('ollama-not-running');
+    }
+    throw error;
   }
-
-  return response.json();
 }
 
 async function main() {
-  const diff = getStagedDiff();
+  let diff;
+  try {
+    diff = getStagedDiff();
+  } catch (error) {
+    if (error.message === 'not-a-git-repo') {
+      console.error('Error: Not a git repository.');
+      console.error('Please run this command from within a git repository.');
+      process.exit(1);
+    }
+    throw error;
+  }
 
   if (!diff || diff.trim() === '') {
     console.error('Error: No staged changes found.');
@@ -46,9 +68,19 @@ async function main() {
     process.exit(1);
   }
 
+  let diffToSend = diff;
+  let truncated = false;
+
+  if (diff.length > MAX_DIFF_LENGTH) {
+    diffToSend = diff.slice(0, MAX_DIFF_LENGTH);
+    truncated = true;
+    console.warn(`Warning: Diff is too large (${diff.length} chars). Truncating to ${MAX_DIFF_LENGTH} chars.`);
+    console.warn('');
+  }
+
   const prompt = `Generate a concise, conventional commit message (following Conventional Commits format like "feat: add user authentication" or "fix: resolve login bug") for the following git diff. Only output the commit message, nothing else:
 
-${diff}`;
+${diffToSend}`;
 
   try {
     console.log(`Generating commit message using ${LLM_MODEL_NAME}...\n`);
@@ -65,6 +97,11 @@ ${diff}`;
       process.exit(1);
     }
   } catch (error) {
+    if (error.message === 'ollama-not-running') {
+      console.error('Error: Ollama is not running.');
+      console.error(`Make sure Ollama is running at http://${LLM_HOST}:${LLM_PORT}`);
+      process.exit(1);
+    }
     console.error('Error connecting to LLM:', error.message);
     console.error(`Make sure the LLM server is running at http://${LLM_HOST}:${LLM_PORT}`);
     process.exit(1);
