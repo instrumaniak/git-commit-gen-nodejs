@@ -6,7 +6,7 @@ const { LLM_MODEL_NAME, LLM_HOST, LLM_PORT, MAX_DIFF_LENGTH } = require('./confi
 function getClipboardCommand() {
   const platform = process.platform;
   if (platform === 'darwin') return 'pbcopy';
-  if (platform === 'linux') return 'xclip -selection clipboard';
+  if (platform === 'linux') return 'xclip -selection clipboard -f';
   if (platform === 'win32') return 'clip';
   return null;
 }
@@ -18,7 +18,7 @@ function copyToClipboard(text) {
     return false;
   }
   try {
-    execSync(cmd, { input: text, encoding: 'utf8' });
+    execSync(cmd, { input: text, encoding: 'utf8', stdio: ['pipe', 'ignore', 'ignore'] });
     return true;
   } catch (error) {
     console.warn(`Warning: Failed to copy to clipboard.`);
@@ -125,6 +125,7 @@ ${diffToSend}`;
           console.log('\nCopied to clipboard!');
         }
       }
+      process.exit(0);
     } else {
       console.error('Error: Failed to generate commit message from LLM.');
       process.exit(1);
