@@ -3,6 +3,29 @@
 const { execSync } = require('child_process');
 const { LLM_MODEL_NAME, LLM_HOST, LLM_PORT, MAX_DIFF_LENGTH } = require('./config');
 
+function getClipboardCommand() {
+  const platform = process.platform;
+  if (platform === 'darwin') return 'pbcopy';
+  if (platform === 'linux') return 'xclip -selection clipboard';
+  if (platform === 'win32') return 'clip';
+  return null;
+}
+
+function copyToClipboard(text) {
+  const cmd = getClipboardCommand();
+  if (!cmd) {
+    console.warn('Warning: Clipboard not supported on this platform.');
+    return false;
+  }
+  try {
+    execSync(cmd, { input: text, encoding: 'utf8' });
+    return true;
+  } catch (error) {
+    console.warn(`Warning: Failed to copy to clipboard.`);
+    return false;
+  }
+}
+
 function getStagedDiff() {
   try {
     // First check if we're in a git repo
@@ -50,6 +73,9 @@ async function fetchLLM(prompt) {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const copyFlag = args.includes('--copy');
+
   let diff;
   try {
     diff = getStagedDiff();
@@ -92,6 +118,13 @@ ${diffToSend}`;
     if (commitMessage) {
       console.log(commitMessage);
       console.log(`\n(Generated in ${duration}s)`);
+
+      if (copyFlag) {
+        const copied = copyToClipboard(commitMessage);
+        if (copied) {
+          console.log('\nCopied to clipboard!');
+        }
+      }
     } else {
       console.error('Error: Failed to generate commit message from LLM.');
       process.exit(1);
