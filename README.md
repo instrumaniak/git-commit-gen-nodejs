@@ -22,28 +22,23 @@ A Node.js CLI tool that uses a local LLM (via Ollama) to generate conventional c
 # Clone or download the project
 cd git-commit-gen-nodejs
 
-# No dependencies needed - uses only Node.js built-ins
-```
-
-## Configuration
-
-Edit `config.js` to customize:
-
-```javascript
-const LLM_MODEL_NAME = 'gemini-3-flash-preview:cloud';  // Model to use
-const LLM_HOST = 'localhost';                            // Ollama host
-const LLM_PORT = 11434;                                  // Ollama port
-const MAX_DIFF_LENGTH = 4000;                            // Max diff chars sent to LLM
+# Install globally (requires Node.js 18+)
+npm install -g .
 ```
 
 ## Usage
 
 ```bash
 # Generate a commit message from staged changes
-node commit.js
+gcgen
 
-# Generate and copy to clipboard
-node commit.js --copy
+# Generate and copy to clipboard (short flag: -c)
+gcgen --copy
+gcgen -c
+
+# Show help
+gcgen --help
+gcgen -h
 ```
 
 ## Output Example
@@ -63,6 +58,18 @@ feat: add clipboard support for commit messages
 - Truncates large diffs (over 4000 chars) with a warning
 - Error handling for when Ollama is not running
 - Cross-platform clipboard support via `--copy` flag
+- `--help` flag for usage information
+
+## Configuration
+
+Edit `config.js` to customize:
+
+```javascript
+const LLM_MODEL_NAME = 'gemini-3-flash-preview:cloud';  // Model to use
+const LLM_HOST = 'localhost';                            // Ollama host
+const LLM_PORT = 11434;                                  // Ollama port
+const MAX_DIFF_LENGTH = 4000;                            // Max diff chars sent to LLM
+```
 
 ---
 

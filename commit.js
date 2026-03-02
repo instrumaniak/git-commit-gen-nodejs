@@ -74,7 +74,23 @@ async function fetchLLM(prompt) {
 
 async function main() {
   const args = process.argv.slice(2);
-  const copyFlag = args.includes('--copy');
+
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(`Usage: gcgen [options]
+
+Generate a conventional commit message from staged git changes using a local LLM.
+
+Options:
+  --copy    Copy the generated commit message to clipboard
+  --help    Show this help message
+
+Examples:
+  gcgen
+  gcgen --copy`);
+    process.exit(0);
+  }
+
+  const copyFlag = args.includes('--copy') || args.includes('-c');
 
   let diff;
   try {
