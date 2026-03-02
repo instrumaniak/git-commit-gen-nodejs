@@ -40,6 +40,15 @@ function getStagedDiff() {
   }
 }
 
+function getStagedFiles() {
+  try {
+    const files = execSync('git diff --staged --name-only', { encoding: 'utf8' });
+    return files.trim();
+  } catch (error) {
+    return '';
+  }
+}
+
 async function fetchLLM(prompt) {
   try {
     const response = await fetch(`http://${LLM_HOST}:${LLM_PORT}/api/chat`, {
@@ -108,6 +117,12 @@ Examples:
     console.error('Error: No staged changes found.');
     console.error('Please stage your changes with `git add` before generating a commit message.');
     process.exit(1);
+  }
+
+  const stagedFiles = getStagedFiles();
+  if (stagedFiles) {
+    const files = stagedFiles.split('\n').map(f => '  ' + f).join('\n');
+    console.log('Staged files:\n' + files + '\n');
   }
 
   let diffToSend = diff;
