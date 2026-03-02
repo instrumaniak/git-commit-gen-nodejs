@@ -51,12 +51,15 @@ async function main() {
 ${diff}`;
 
   try {
-    console.log('Generating commit message...\n');
+    console.log(`Generating commit message using ${LLM_MODEL_NAME}...\n`);
+    const startTime = Date.now();
     const response = await fetchLLM(prompt);
+    const duration = ((Date.now() - startTime) / 1000).toFixed(2);
     const commitMessage = response.message?.content?.trim();
 
     if (commitMessage) {
       console.log(commitMessage);
+      console.log(`\n(Generated in ${duration}s)`);
     } else {
       console.error('Error: Failed to generate commit message from LLM.');
       process.exit(1);
