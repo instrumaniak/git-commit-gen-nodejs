@@ -63,3 +63,7 @@ feat: add clipboard support for commit messages
 - Truncates large diffs (over 4000 chars) with a warning
 - Error handling for when Ollama is not running
 - Cross-platform clipboard support via `--copy` flag
+
+---
+
+Note: This project was generated using Claude Code with the Ollama cloud model minimax-m2.5.
