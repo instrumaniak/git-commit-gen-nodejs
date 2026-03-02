@@ -1,12 +1,14 @@
 {
   "name": "git-commit-gen-nodejs",
   "version": "1.0.0",
-  "main": "config.js",
+  "bin": {
+    "gcgen": "./commit.js"
+  },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
+  "keywords": ["git", "commit", "ollama", "llm"],
   "author": "",
   "license": "ISC",
-  "description": ""
+  "description": "Generate conventional commit messages using a local LLM"
 }
